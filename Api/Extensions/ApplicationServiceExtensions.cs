@@ -77,7 +77,36 @@ public static class ApplicationServiceExtensions
                 var mensaje = $"{{\"message\": \"Demasiadas peticiones desde la IP {ip}. Intenta más tarde.\"}}";
                 await context.HttpContext.Response.WriteAsync(mensaje, token);
             };
-
+            options.OnRejected = async (context, token) =>
+            {
+                var ip = context.HttpContext.Connection.RemoteIpAddress?.ToString() ?? "desconocida";
+                context.HttpContext.Response.StatusCode = 429;
+                context.HttpContext.Response.ContentType = "api/ordenesservicio";
+                var mensaje = $"{{\"message\": \"Demasiadas peticiones desde la IP {ip}. Intenta más tarde.\"}}";
+                await context.HttpContext.Response.WriteAsync(mensaje, token);
+            };
+            options.AddPolicy("AdminPolicy", httpContext =>
+            {
+                var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 5,
+                    Window = TimeSpan.FromMinutes(20),
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                });
+            });
+            options.AddPolicy("RecepcionistaPolicy", httpContext =>
+            {
+                var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 5,
+                    Window = TimeSpan.FromMinutes(5),
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+                });
+            });
             // Aquí no se define GlobalLimiter
             options.AddPolicy("ipLimiter", httpContext =>
             {
@@ -90,6 +119,7 @@ public static class ApplicationServiceExtensions
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst
                 });
             });
+            
             
         });
 

@@ -12,7 +12,7 @@ namespace Api.Controllers;
 
 [Authorize(Roles = "Administrador,Mecanico")]
 [ApiController]  
-[Route("api/[controller]")]  
+[Route("api/[controller]")]
 [EnableRateLimiting("ipLimiter")]
 [SwaggerTag("Gestión de órdenes de servicio - Core del negocio del taller")]
 public class OrdenesServiciosController : BaseApiController
